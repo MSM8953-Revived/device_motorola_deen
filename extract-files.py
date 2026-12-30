@@ -32,11 +32,14 @@ namespace_imports = [
     'vendor/qcom/opensource/display',
 ]
 
-lib_fixups: lib_fixups_user_type = {
+deen_lib_fixups: lib_fixups_user_type = {
     **lib_fixups,
+    'libgralloc1shim': lib_fixup_remove,
 }
 
 blob_fixups: blob_fixups_user_type = {
+    'vendor/lib/libgralloc1.so': blob_fixup()
+        .replace_needed('libgrallocutils.so', 'libgralloc1shim.so'),
     'vendor/lib/libmot_gpu_mapper.so': blob_fixup()
         .replace_needed('libwui.so', 'libgui_vendor.so')
         .add_needed('libgui_shim_vendor.so'),
@@ -82,7 +85,7 @@ module = ExtractUtilsModule(
     'deen',
     'motorola',
     blob_fixups=blob_fixups,
-    lib_fixups=lib_fixups,
+    lib_fixups=deen_lib_fixups,
     namespace_imports=namespace_imports,
 )
 module.add_postprocess_fn(remove_legacy_hidl_dependencies)
