@@ -470,6 +470,8 @@ private:
     uint8_t mCaptureIntent;
     // Video stabilization mode last sent for the Motorola stabilizer
     uint8_t mMotVideoStabMode;
+    // Set when the channels have to restart to apply the new mode
+    bool mMotVideoStabChanged;
     uint8_t mCacMode;
     metadata_buffer_t mReprocMeta; //scratch meta buffer
     /* 0: Not batch, non-zero: Number of image buffers in a batch */

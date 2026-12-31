@@ -363,6 +363,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
       mCallbacks(callbacks),
       mCaptureIntent(0),
       mMotVideoStabMode(0),
+      mMotVideoStabChanged(false),
       mCacMode(0),
       mBatchSize(0),
       mToBeQueuedVidBufs(0),
@@ -3585,7 +3586,11 @@ int QCamera3HardwareInterface::processCaptureRequest(
         LOGD("setEis %d", setEis);
 
         // The stock HAL also gives the daemon the mode requested by the app
-        mMotVideoStabMode = fwkVideoStabMode;
+        if (meta.exists(ANDROID_CONTROL_CAPTURE_INTENT) &&
+                meta.find(ANDROID_CONTROL_CAPTURE_INTENT).data.u8[0] ==
+                        ANDROID_CONTROL_CAPTURE_INTENT_VIDEO_RECORD) {
+            mMotVideoStabMode = fwkVideoStabMode;
+        }
         uint32_t motVideoStabMode = fwkVideoStabMode;
         if (ADD_SET_PARAM_ENTRY_TO_BATCH(mParameters, CAM_INTF_META_MOTOROLA_102,
                 motVideoStabMode)) {
@@ -4357,6 +4362,18 @@ no_error:
             mPendingBatchMap.add(frameNumber, mFirstFrameNumberInBatch);
         }
         mPendingLiveRequest++;
+
+        // The stock HAL restarts the channels once the new mode is sent
+        if (mMotVideoStabChanged) {
+            pthread_mutex_unlock(&mMutex);
+            rc = flush(true /* restart channels */);
+            if (rc != NO_ERROR) {
+                LOGE("flush for video stabilization failed %d", rc);
+                return rc;
+            }
+            pthread_mutex_lock(&mMutex);
+            mMotVideoStabChanged = false;
+        }
     }
 
     LOGD("mPendingLiveRequest = %d", mPendingLiveRequest);
@@ -9456,8 +9473,9 @@ int QCamera3HardwareInterface::translateToHalMetadata
                 frame_settings.find(ANDROID_CONTROL_CAPTURE_INTENT).data.u8[0] ==
                         ANDROID_CONTROL_CAPTURE_INTENT_VIDEO_RECORD) {
             mMotVideoStabMode = videoStabMode;
+            mMotVideoStabChanged = true;
             uint32_t motVideoStabMode = videoStabMode;
-            if (ADD_SET_PARAM_ENTRY_TO_BATCH(hal_metadata, CAM_INTF_META_MOTOROLA_102,
+            if (ADD_SET_PARAM_ENTRY_TO_BATCH(mParameters, CAM_INTF_META_MOTOROLA_102,
                     motVideoStabMode)) {
                 rc = BAD_VALUE;
             }
