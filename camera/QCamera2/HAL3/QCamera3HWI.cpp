@@ -362,6 +362,7 @@ QCamera3HardwareInterface::QCamera3HardwareInterface(uint32_t cameraId,
       mUpdateDebugLevel(false),
       mCallbacks(callbacks),
       mCaptureIntent(0),
+      mMotVideoStabMode(0),
       mCacMode(0),
       mBatchSize(0),
       mToBeQueuedVidBufs(0),
@@ -3572,6 +3573,14 @@ int QCamera3HardwareInterface::processCaptureRequest(
             rc = BAD_VALUE;
         }
         LOGD("setEis %d", setEis);
+
+        // The stock HAL also gives the daemon the mode requested by the app
+        mMotVideoStabMode = fwkVideoStabMode;
+        uint32_t motVideoStabMode = fwkVideoStabMode;
+        if (ADD_SET_PARAM_ENTRY_TO_BATCH(mParameters, CAM_INTF_META_MOTOROLA_102,
+                motVideoStabMode)) {
+            rc = BAD_VALUE;
+        }
         bool eis3Supported = false;
         size_t count = IS_TYPE_MAX;
         count = MIN(gCamCapability[mCameraId]->supported_is_types_cnt, count);
@@ -9431,6 +9440,18 @@ int QCamera3HardwareInterface::translateToHalMetadata
         uint8_t videoStabMode =
                 frame_settings.find(ANDROID_CONTROL_VIDEO_STABILIZATION_MODE).data.u8[0];
         LOGD("videoStabMode from APP = %d", videoStabMode);
+        // As the stock HAL, update it on changes during video recording
+        if (videoStabMode != mMotVideoStabMode &&
+                frame_settings.exists(ANDROID_CONTROL_CAPTURE_INTENT) &&
+                frame_settings.find(ANDROID_CONTROL_CAPTURE_INTENT).data.u8[0] ==
+                        ANDROID_CONTROL_CAPTURE_INTENT_VIDEO_RECORD) {
+            mMotVideoStabMode = videoStabMode;
+            uint32_t motVideoStabMode = videoStabMode;
+            if (ADD_SET_PARAM_ENTRY_TO_BATCH(hal_metadata, CAM_INTF_META_MOTOROLA_102,
+                    motVideoStabMode)) {
+                rc = BAD_VALUE;
+            }
+        }
         if (ADD_SET_PARAM_ENTRY_TO_BATCH(mParameters, CAM_INTF_META_VIDEO_STAB_MODE,
                 videoStabMode)) {
             rc = BAD_VALUE;
