@@ -1927,6 +1927,16 @@ int QCamera3HardwareInterface::configureStreamsPerfLocked(
                 /* add additional features to pp feature mask */
                 addToPPFeatureMask(HAL_PIXEL_FORMAT_IMPLEMENTATION_DEFINED,
                         mStreamConfigInfo.num_streams);
+                // As the stock HAL, use the Motorola stabilizer when EIS is off
+                camera_metadata_ro_entry vstabModes;
+                if (!eis_prop_set && m_bIsVideo && !m_bIs4KVideo &&
+                        !find_camera_metadata_ro_entry(gStaticMetadata[mCameraId],
+                                ANDROID_CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES,
+                                &vstabModes) &&
+                        vstabModes.count > 1) {
+                    mStreamConfigInfo.postprocess_mask[mStreamConfigInfo.num_streams] |=
+                            CAM_MOT_FEATURE_VSTAB;
+                }
 
                 if (stream_usage & private_handle_t::PRIV_FLAGS_VIDEO_ENCODER) {
                         mStreamConfigInfo.type[mStreamConfigInfo.num_streams] =
