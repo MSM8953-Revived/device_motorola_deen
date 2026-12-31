@@ -5172,13 +5172,14 @@ QCamera3HardwareInterface::translateFromHalMetadata(
                         CAM_INTF_META_FACE_DETECTION, metadata) {
                     uint8_t numFaces = MIN(
                             faceDetectionInfo->num_faces_detected, MAX_ROI);
-                    int32_t faceIds[MAX_ROI];
+                    int32_t faceIds[MAX_ROI] = {};
                     uint8_t faceScores[MAX_ROI];
                     int32_t faceRectangles[MAX_ROI * 4];
-                    int32_t faceLandmarks[MAX_ROI * 6];
+                    int32_t faceLandmarks[MAX_ROI * 6] = {};
                     size_t j = 0, k = 0;
 
                     for (size_t i = 0; i < numFaces; i++) {
+                        faceIds[i] = faceDetectionInfo->faces[i].face_id;
                         faceScores[i] = (uint8_t)faceDetectionInfo->faces[i].score;
                         // Adjust crop region from sensor output coordinate system to active
                         // array coordinate system.
