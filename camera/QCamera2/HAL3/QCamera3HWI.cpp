@@ -10796,29 +10796,23 @@ int32_t QCamera3HardwareInterface::startAllChannels()
 int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
 {
     int32_t rc = NO_ERROR;
-    unsigned int frameNum = 0;
     camera3_capture_result_t result;
     camera3_stream_buffer_t *pStream_Buf = NULL;
 
     memset(&result, 0, sizeof(camera3_capture_result_t));
 
-    if (mPendingRequestsList.size() > 0) {
-        pendingRequestIterator i = mPendingRequestsList.begin();
-        frameNum = i->frame_number;
-    } else {
-        /* There might still be pending buffers even though there are
-         no pending requests. Setting the frameNum to MAX so that
-         all the buffers with smaller frame numbers are returned */
-        frameNum = UINT_MAX;
-    }
-
-    LOGH("Oldest frame num on mPendingRequestsList = %u",
-       frameNum);
-
     for (auto req = mPendingBuffersMap.mPendingBuffersInRequest.begin();
             req != mPendingBuffersMap.mPendingBuffersInRequest.end(); ) {
 
-        if (req->frame_number < frameNum) {
+        // Frames do not necessarily complete in order, so the two lists may
+        // not match one to one
+        pendingRequestIterator i = mPendingRequestsList.begin();
+        while (i != mPendingRequestsList.end() &&
+                i->frame_number != req->frame_number) {
+            i++;
+        }
+
+        if (i == mPendingRequestsList.end()) {
             // Send Error notify to frameworks for each buffer for which
             // metadata buffer is already sent
             LOGH("Sending ERROR BUFFER for frame %d for %d buffer(s)",
@@ -10833,6 +10827,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
                 sizeof(camera3_stream_buffer_t)*req->mPendingBufferList.size());
             result.result = NULL;
             result.frame_number = req->frame_number;
+            result.input_buffer = NULL;
             result.num_output_buffers = req->mPendingBufferList.size();
             result.output_buffers = pStream_Buf;
 
@@ -10867,9 +10862,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
             delete [] pStream_Buf;
         } else {
 
-            // Go through the pending requests info and send error request to framework
-            pendingRequestIterator i = mPendingRequestsList.begin(); //make sure i is at the beginning
-
+            // The result is still pending, send error request to framework
             LOGH("Sending ERROR REQUEST for frame %d", req->frame_number);
 
             // Send error notify to frameworks
@@ -10914,7 +10907,7 @@ int32_t QCamera3HardwareInterface::notifyErrorForPendingRequests()
 
             mCallbackOps->process_capture_result(mCallbackOps, &result);
             delete [] pStream_Buf;
-            i = erasePendingRequest(i);
+            erasePendingRequest(i);
         }
     }
 
