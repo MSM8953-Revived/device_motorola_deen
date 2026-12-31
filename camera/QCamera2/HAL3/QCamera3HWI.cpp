@@ -704,8 +704,11 @@ int QCamera3HardwareInterface::openCamera(struct hw_device_t **hw_device)
     rc = openCamera();
     if (rc == 0) {
         *hw_device = &mCameraDevice.common;
-    } else
+    } else {
         *hw_device = NULL;
+        // closeCamera() is not called for a camera which failed to open
+        QCameraFlash::getInstance().releaseFlashFromCamera(mCameraId);
+    }
 
     m_perfLock.lock_rel();
     LOGI("[KPI Perf]: X PROFILE_OPEN_CAMERA camera id %d, rc: %d",
@@ -4530,15 +4533,15 @@ int QCamera3HardwareInterface::flush(bool restartChannels)
             pthread_mutex_unlock(&mMutex);
             return rc;
         }
-    }
 
-    if (mChannelHandle) {
-        mCameraHandle->ops->start_channel(mCameraHandle->camera_handle,
+        if (mChannelHandle) {
+            rc = mCameraHandle->ops->start_channel(mCameraHandle->camera_handle,
                     mChannelHandle);
-        if (rc < 0) {
-            LOGE("start_channel failed");
-            pthread_mutex_unlock(&mMutex);
-            return rc;
+            if (rc < 0) {
+                LOGE("start_channel failed");
+                pthread_mutex_unlock(&mMutex);
+                return rc;
+            }
         }
     }
 
@@ -8463,6 +8466,10 @@ camera_metadata_t* QCamera3HardwareInterface::translateCapabilityToMetadata(int 
     int32_t fps_range[2] = {0, 0};
     for (uint32_t i = 0; i < gCamCapability[mCameraId]->fps_ranges_tbl_cnt;
             i++) {
+        // As the stock HAL, never pick a default range above 30 fps
+        if (gCamCapability[mCameraId]->fps_ranges_tbl[i].max_fps > 30.0f) {
+            continue;
+        }
         float range = gCamCapability[mCameraId]->fps_ranges_tbl[i].max_fps -
             gCamCapability[mCameraId]->fps_ranges_tbl[i].min_fps;
         if (type == CAMERA3_TEMPLATE_PREVIEW ||
