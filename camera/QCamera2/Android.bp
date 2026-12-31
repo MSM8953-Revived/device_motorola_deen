@@ -62,7 +62,6 @@ cc_library_shared {
         "libion",
     ],
     srcs: [
-        "util/QCameraBufferMaps.cpp",
         "util/QCameraCmdThread.cpp",
         "util/QCameraFlash.cpp",
         "util/QCameraPerf.cpp",
