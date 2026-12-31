@@ -39,7 +39,7 @@ extern "C" {
 
 namespace qcamera {
 
-#define QCAMERA_TORCH_CURRENT_VALUE 200
+#define QCAMERA_TORCH_CURRENT_VALUE 80
 
 class QCameraFlash {
 public:

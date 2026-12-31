@@ -235,8 +235,8 @@ int32_t QCameraFlash::setFlashMode(const int camera_id, const bool mode)
         retVal = -EINVAL;
     }  else {
         memset(&cfg, 0, sizeof(struct msm_flash_cfg_data_t));
-        for (int i = 0; i < MAX_LED_TRIGGERS; i++)
-            cfg.flash_current[i] = QCAMERA_TORCH_CURRENT_VALUE;
+        // As the stock HAL: LED 1 for the front camera, LED 0 otherwise.
+        cfg.flash_current[camera_id == 1 ? 1 : 0] = QCAMERA_TORCH_CURRENT_VALUE;
         cfg.cfg_type = mode ? CFG_FLASH_LOW: CFG_FLASH_OFF;
 
         retVal = ioctl(m_flashFds[camera_id],
@@ -281,6 +281,7 @@ int32_t QCameraFlash::deinitFlash(const int camera_id)
         setFlashMode(camera_id, false);
 
         struct msm_flash_cfg_data_t cfg;
+        memset(&cfg, 0, sizeof(cfg));
         cfg.cfg_type = CFG_FLASH_RELEASE;
         retVal = ioctl(m_flashFds[camera_id],
                 VIDIOC_MSM_FLASH_CFG,
