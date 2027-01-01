@@ -334,3 +334,6 @@ vendor/lib64/libkeymasterdeviceutils.so|3b4d1b97549b15d85254739613fc8d772f716806
 
 # Qualcomm secure environment
 vendor/bin/qseecomd|e43054ef83d7d27a0b1958c693ae07fdac6d73e0
+
+# Sensors - from deen_sprout
+vendor/bin/sensors.qti
